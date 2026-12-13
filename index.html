@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARCHIE sonuçları</title>
+<style>
+:root{ --ink:#16181d; --mut:#6a6e77; --line:#dedcd6; --paper:#fbfaf7; --accent:#1f5f8b;
+       --good:#16744a; --bad:#a8321f; --warn:#8a6a10; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);display:flex;min-height:100vh;
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+
+nav{width:272px;flex:none;border-right:1px solid var(--line);background:#f5f4f0;
+  padding:20px 0 60px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:16.5px;font-weight:700;padding:0 20px 3px;letter-spacing:-.01em}
+nav .sub{font-size:12.5px;color:var(--mut);padding:0 20px 16px}
+nav .grp{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:#8f949c;padding:16px 20px 5px}
+nav a{display:block;padding:7px 20px;color:var(--ink);text-decoration:none;font-size:14.5px;
+  border-left:3px solid transparent;cursor:pointer}
+nav a:hover{background:#eceae4}
+nav a.on{background:#fff;border-left-color:var(--accent);font-weight:600}
+nav a small{display:block;color:var(--mut);font-size:12px;font-weight:400;line-height:1.35}
+
+main{flex:1;min-width:0;padding:30px 36px 90px;max-width:1500px}
+h2{font-size:25px;font-weight:650;letter-spacing:-.015em;margin-bottom:6px}
+.blurb{color:var(--mut);max-width:88ch;margin-bottom:8px}
+.verdict{background:#eef4f8;border-left:3px solid var(--accent);padding:11px 16px;
+  border-radius:0 7px 7px 0;margin:16px 0 24px;max-width:92ch;font-size:14.5px}
+.verdict b{color:var(--accent)}
+.verdict.bad{background:#fbeeea;border-left-color:var(--bad)} .verdict.bad b{color:var(--bad)}
+
+.chain{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 10px;
+  max-width:1180px}
+.chain figure{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.chain figcaption{padding:7px 11px;font-size:13px;font-weight:600;background:#f3f2ee;
+  border-bottom:1px solid var(--line)}
+.chain figcaption span{display:block;font-weight:400;color:var(--mut);font-size:11.5px}
+.chain img{width:100%;display:block;background:#fff}
+.arrowrow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:1180px;
+  color:#aeb2b8;font-size:17px;text-align:center;margin-bottom:4px}
+
+.cells{display:grid;gap:14px;margin:14px 0 30px}
+.cell{background:#fff;border:1px solid var(--line);border-radius:9px;overflow:hidden;
+  display:flex;flex-direction:column}
+.cell .lab{padding:8px 12px;border-bottom:1px solid var(--line);background:#f3f2ee;flex:none}
+.cell .l1{font-size:13.5px;font-weight:600}
+.cell .l2{font-size:12px;color:var(--mut)}
+.cell .cv{position:relative;aspect-ratio:1/1}
+.cell canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
+.cell canvas:active{cursor:grabbing}
+.cell .st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:#aeb2b8;font-size:12.5px;pointer-events:none}
+.cell.ok{border-color:var(--good)} .cell.ok .lab{background:#eaf5ef}
+.cell.no{border-color:var(--bad)}  .cell.no .lab{background:#fbeeea}
+.cell .zz{position:absolute;right:6px;bottom:6px;font-size:11.5px;color:var(--mut);
+  background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:5px;
+  padding:1px 7px;cursor:pointer}
+.cell .zz:hover{color:var(--ink);border-color:var(--accent)}
+
+.rowtitle{font-size:16px;font-weight:650;margin:26px 0 2px;padding-top:14px;
+  border-top:1px solid var(--line)}
+.rowtitle small{font-weight:400;color:var(--mut);font-size:13px;margin-left:8px}
+.fig{background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px;
+  margin:14px 0 26px;max-width:1300px}
+.fig img{width:100%;display:block;border-radius:5px}
+.fig .cap{font-size:13.5px;color:var(--mut);margin-top:9px}
+.pill{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:20px;
+  padding:2px 11px;margin:0 5px 6px 0;background:#fff;color:var(--mut)}
+.pill b{color:var(--ink);font-weight:600}
+
+#big{position:fixed;inset:0;background:rgba(18,20,24,.93);z-index:50;display:none;
+  flex-direction:column;align-items:center;justify-content:center}
+#big.on{display:flex}
+#big canvas{background:#fff;border-radius:10px;cursor:grab}
+#big .cap{color:#e9e9eb;margin-bottom:12px;font-size:17px;text-align:center}
+#big .cap small{display:block;color:#9ea3ab;font-size:13px;margin-top:3px}
+#big .hint{color:#80858d;font-size:12.5px;margin-top:12px}
+#warn{background:#fbeeea;border:1px solid #e0b4aa;border-radius:8px;padding:16px 20px;
+  margin-bottom:22px;display:none;max-width:70ch;line-height:1.65}
+#warn.on{display:block}
+#warn code{background:#fff;padding:2px 7px;border-radius:4px;
+  font-family:ui-monospace,Menlo,monospace;font-size:13.5px}
+</style>
+</head>
+<body>
+<nav id="nav">
+  <h1>ARCHIE sonuçları</h1>
+  <div class="sub">fotoğraftan 3B nesneye &middot; rekonstrüksiyon tarafı</div>
+</nav>
+<main><div id="warn"></div><div id="page"></div></main>
+<div id="big"><div class="cap" id="bigcap"></div><canvas id="bigcv" width="1080" height="740"></canvas>
+  <div class="hint">sürükle = çevir &middot; tekerlek = yakınlaş &middot; Escape = kapat</div></div>
+
+<script>
+window.siteUp = false;
+setTimeout(function(){
+  if(window.siteUp) return;
+  var w = document.getElementById('warn');
+  w.innerHTML = '<b>Sayfa dosyadan açıldı, 3B çalışmaz.</b><br><br>Tarayıcı '+
+    '<code>.glb</code> ve modül dosyalarını bu şekilde okumuyor. Terminalde:<br><br>'+
+    '<code>cd ~/Desktop/archie_savunma &amp;&amp; python3 -m http.server 8731</code><br><br>'+
+    'sonra <code>http://localhost:8731/sonuclar.html</code>';
+  w.classList.add('on');
+}, 2500);
+</script>
+
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from './vendor/GLTFLoader.js';
+window.siteUp = true;
+
+let OCC = [], ALL = [], renderer = null, loader = null;
+let cards = [], bigCard = null, raf = null;
+
+/* ---------- 3B altyapisi: tek paylasilan baglam, kart basina 2D kopya ---------- */
+function makeScene(){
+  const s = new THREE.Scene(); s.background = new THREE.Color(0xffffff);
+  s.add(new THREE.HemisphereLight(0xffffff, 0x9aa0a6, 2.2));
+  const a = new THREE.DirectionalLight(0xffffff, 1.5); a.position.set(2.5, 4, 3); s.add(a);
+  const b = new THREE.DirectionalLight(0xffffff, 0.5); b.position.set(-3, 1, -2); s.add(b);
+  return s;
+}
+function cell(parent, dir, file, l1, l2, tone){
+  const d = document.createElement('div');
+  d.className = 'cell' + (tone ? ' ' + tone : '');
+  d.innerHTML = '<div class="lab"><div class="l1">'+l1+'</div><div class="l2">'+(l2||'&nbsp;')+'</div></div>'+
+    '<div class="cv"><canvas></canvas><div class="st">yükleniyor…</div><div class="zz">büyüt</div></div>';
+  parent.appendChild(d);
+  const cv = d.querySelector('canvas');
+  const c = {file:dir+'/'+file, l1, l2, canvas:cv, ctx:cv.getContext('2d'),
+    st:d.querySelector('.st'), scene:makeScene(), cam:new THREE.PerspectiveCamera(32,1,.01,100),
+    pivot:new THREE.Group(), rot:Math.PI*.2, tilt:.4, dist:2.4, drag:false, lx:0, ly:0,
+    loaded:false, visible:false, el:d};
+  c.scene.add(c.pivot);
+  const down = e => { c.drag = true; c.lx = e.clientX; c.ly = e.clientY;
+                      e.target.setPointerCapture(e.pointerId); };
+  cv.addEventListener('pointerdown', down);
+  cv.addEventListener('pointerup',     () => c.drag = false);
+  cv.addEventListener('pointercancel', () => c.drag = false);
+  cv.addEventListener('pointermove', e => { if(!c.drag) return;
+    c.rot += (e.clientX - c.lx)*.012;
+    c.tilt = Math.max(-1.2, Math.min(1.4, c.tilt + (e.clientY - c.ly)*.006));
+    c.lx = e.clientX; c.ly = e.clientY; pump(); });
+  d.querySelector('.zz').addEventListener('click', () => openBig(c));
+  io.observe(d); d.__c = c; cards.push(c);
+  return c;
+}
+function load(c){
+  if(c.loaded || c.loading) return;
+  c.loading = true;
+  loader.load(c.file, g => {
+    const bb = new THREE.Box3().setFromObject(g.scene);
+    const sz = bb.getSize(new THREE.Vector3());
+    const k = 1/Math.max(sz.x, sz.y, sz.z, 1e-6);
+    g.scene.scale.setScalar(k);
+    g.scene.position.sub(bb.getCenter(new THREE.Vector3()).multiplyScalar(k));
+    g.scene.traverse(o => { if(o.isMesh) o.material = new THREE.MeshStandardMaterial(
+      {color:0xd9924f, roughness:.85, metalness:0, side:THREE.DoubleSide}); });
+    c.pivot.add(g.scene); c.loaded = true; c.loading = false; c.st.textContent = '';
+    pump();
+  }, undefined, () => { c.loading = false; c.st.textContent = 'açılamadı'; });
+}
+const io = new IntersectionObserver(es => {
+  es.forEach(e => { const c = e.target.__c; if(!c) return;
+    c.visible = e.isIntersecting; if(c.visible) load(c); });
+  pump();
+}, {rootMargin:'250px'});
+
+function paint(c, cv, ctx){
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if(w < 2 || h < 2) return;
+  const dpr = Math.min(devicePixelRatio, 2);
+  const pw = Math.round(w*dpr), ph = Math.round(h*dpr);
+  if(cv.width !== pw || cv.height !== ph){ cv.width = pw; cv.height = ph; }
+  c.cam.aspect = w/h; c.cam.updateProjectionMatrix();
+  c.pivot.rotation.y = c.rot;
+  c.cam.position.set(0, Math.sin(c.tilt)*c.dist, Math.cos(c.tilt)*c.dist);
+  c.cam.lookAt(0,0,0);
+  renderer.setSize(w, h, false); renderer.render(c.scene, c.cam);
+  ctx.clearRect(0,0,pw,ph); ctx.drawImage(renderer.domElement, 0, 0, pw, ph);
+}
+function draw(){
+  if(bigCard){
+    const cv = document.getElementById('bigcv');
+    if(!bigCard.drag) bigCard.rot += .0045;
+    paint(bigCard, cv, cv.getContext('2d')); return true;
+  }
+  let any = false;
+  cards.forEach(c => { if(!c.loaded || !c.visible) return;
+    any = true; if(!c.drag) c.rot += .0042; paint(c, c.canvas, c.ctx); });
+  return any;
+}
+/* Gorunur mesh yoksa dongu durur: bos donen bir render dongusu islemciyi yakar. */
+function loop(){ if(draw()) raf = requestAnimationFrame(loop); else raf = null; }
+function pump(){ if(raf === null) raf = requestAnimationFrame(loop); }
+document.addEventListener('visibilitychange', () => { if(!document.hidden) pump(); });
+
+function openBig(c){
+  bigCard = c;
+  document.getElementById('bigcap').innerHTML = '<b>'+c.l1+'</b><small>'+(c.l2||'')+'</small>';
+  document.getElementById('big').classList.add('on'); pump();
+}
+document.getElementById('big').addEventListener('click', e => {
+  if(e.target.id === 'bigcv') return;
+  document.getElementById('big').classList.remove('on'); bigCard = null; pump(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){
+  document.getElementById('big').classList.remove('on'); bigCard = null; pump(); } });
+{
+  const cv = document.getElementById('bigcv');
+  cv.addEventListener('pointerdown', e => { if(!bigCard) return;
+    bigCard.drag = true; bigCard.lx = e.clientX; bigCard.ly = e.clientY;
+    cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointerup',     () => { if(bigCard) bigCard.drag = false; });
+  cv.addEventListener('pointermove', e => { if(!bigCard || !bigCard.drag) return;
+    bigCard.rot += (e.clientX - bigCard.lx)*.010;
+    bigCard.tilt = Math.max(-1.2, Math.min(1.4, bigCard.tilt + (e.clientY - bigCard.ly)*.005));
+    bigCard.lx = e.clientX; bigCard.ly = e.clientY; pump(); });
+  cv.addEventListener('wheel', e => { if(!bigCard) return; e.preventDefault();
+    bigCard.dist = Math.max(1.2, Math.min(6, bigCard.dist + Math.sign(e.deltaY)*.18)); pump();
+  }, {passive:false});
+}
+
+/* ---------- sayfa yapicilari ---------- */
+const P = document.getElementById('page');
+function head(t, blurb, pills){
+  P.innerHTML = '';
+  const h = document.createElement('div');
+  h.innerHTML = '<h2>'+t+'</h2><div class="blurb">'+blurb+'</div>' +
+    (pills ? '<div style="margin-top:10px">' +
+      pills.map(p => '<span class="pill">'+p+'</span>').join('') + '</div>' : '');
+  P.appendChild(h);
+  return P;
+}
+function verdict(txt, bad){
+  const d = document.createElement('div');
+  d.className = 'verdict' + (bad ? ' bad' : ''); d.innerHTML = txt; P.appendChild(d);
+}
+function rowTitle(t, s){
+  const d = document.createElement('div');
+  d.className = 'rowtitle'; d.innerHTML = t + (s ? ' <small>'+s+'</small>' : '');
+  P.appendChild(d); return d;
+}
+function grid(n){
+  const d = document.createElement('div');
+  d.className = 'cells';
+  d.style.gridTemplateColumns = n ? 'repeat('+n+',minmax(0,1fr))'
+                                  : 'repeat(auto-fill,minmax(225px,1fr))';
+  d.style.maxWidth = n && n <= 4 ? (n*300)+'px' : '';
+  P.appendChild(d); return d;
+}
+function chain(steps){
+  const a = document.createElement('div'); a.className = 'chain';
+  steps.forEach(s => {
+    const f = document.createElement('figure');
+    f.innerHTML = '<figcaption>'+s[0]+'<span>'+s[1]+'</span></figcaption>'+
+                  '<img src="'+s[2]+'" alt="'+s[0]+'">';
+    a.appendChild(f);
+  });
+  P.appendChild(a);
+}
+function figure(src, cap){
+  const d = document.createElement('div'); d.className = 'fig';
+  d.innerHTML = '<img src="'+src+'" alt=""><div class="cap">'+cap+'</div>';
+  P.appendChild(d);
+}
+
+/* ---------- sayfalar ---------- */
+const STORY = [
+  {tag:'B007IHF36E_L45', name:'büfe',  occ:'lambader'},
+  {tag:'B071DZHLXH_L30', name:'raf',   occ:'sandalye'},
+  {tag:'B075Z7SQND_L15', name:'raf',   occ:'puf'},
+  {tag:'B01N6AQX0A_L45', name:'yatak', occ:'sehpa', bad:true}
+];
+function pageStory(){
+  head('Pipeline, adım adım',
+    'Gerçek odada istediğimiz mobilyanın önünde başka bir mobilya durur. Tek görüntülü mesh '+
+    'üretici o fotoğrafı alınca ikisini tek yumru olarak mesh\'ler. Planımız: öndekini sil, '+
+    'arkadakini mesh\'le. Aşağıda dört örnek, soldan sağa aynı sırayla.',
+    ['<b>Segmentasyon</b> rembg', '<b>Silme</b> Qwen-Image-2.1 + Pruna LoRA, 6 adım',
+     '<b>Mesh</b> Hunyuan3D-2mv, 30 adım']);
+  verdict('Bu dört örnek seçilmiş örnek. Hepsinin ölçüldüğü tabloya '+
+    '<b>“Oklüzyon, bütün vakalar”</b> sayfasından bakabilirsin.');
+  STORY.forEach(s => {
+    const it = s.tag.split('_L')[0], lv = s.tag.split('_L')[1];
+    rowTitle(s.name + ' <small>önünde ' + s.occ + '</small>',
+             'siluetin %' + lv + "'i kapalı");
+    chain([
+      ['1. İdeal durum', 'nesne tek başına', 'steps/'+it+'_clean.jpg'],
+      ['2. Gerçek durum', 'önüne nesne kondu', 'steps/'+s.tag+'_occluded.jpg'],
+      ['3. Maske', 'silinecek bölge', 'steps/'+s.tag+'_mask.jpg'],
+      ['4. Silindi', 'Qwen inpainting', 'steps/'+s.tag+'_repaired.jpg']
+    ]);
+    const g = grid(3);
+    cell(g, 'meshes_occ', it+'_clean.glb', 'Mesh: ideal', 'engel yokken', 'ok');
+    cell(g, 'meshes_occ', s.tag+'_occluded.glb', 'Mesh: engelli', 'silme yapılmadan', 'no');
+    cell(g, 'meshes_occ', s.tag+'_repaired.glb', 'Mesh: onarılmış', 'silindikten sonra',
+         s.bad ? 'no' : 'ok');
+    if(s.bad) verdict('<b>Bu örnek başarısız.</b> Yatakta silme işe yaramadı, onarılmış mesh '+
+      'engelli halden de kötü çıktı. Her vakada kazanmıyoruz ve bunu saklamıyoruz.', true);
+  });
+  pump();
+}
+function pageOccAll(){
+  head('Oklüzyon, bütün vakalar',
+    '16 ürün, her biri siluetinin %15, %30 ve %45\'i kapatılarak üç kez. Her vaka üç kez '+
+    'mesh\'lendi: temiz, engelli, onarılmış. Toplam 112 mesh.',
+    ['<b>Silme</b> Qwen-Image-2.1 + Pruna LoRA', '<b>Mesh</b> Hunyuan3D-2mv',
+     '<b>Doğru cevap</b> ABO glTF']);
+  verdict('36 vakada engelleyici gerçekten örttü. Onarım bunların <b>27\'sinde kazandı</b> ve '+
+    'oklüzyonun verdiği hasarın <b>%38\'ini</b> geri aldı. Kalan 12 vakada engelleyici nesne '+
+    'kadraja sığmadığı için siluetin %5\'inden azını kapattı; onlar bu sayıma girmiyor.');
+  const items = [...new Set(OCC.map(o => o.item))];
+  items.forEach(it => {
+    const mine = OCC.filter(o => o.item === it);
+    rowTitle(mine[0].type, it);
+    const g = grid(4);
+    cell(g, 'meshes_occ', it+'_clean.glb', 'ideal', 'engel yok', 'ok');
+    mine.forEach(o => {
+      const lv = '%' + Math.round(o.level*100);
+      cell(g, 'meshes_occ', o.tag+'_occluded.glb', 'engelli ' + lv,
+           o.real ? '' : 'engelleyici kadraja sığmadı', 'no');
+    });
+    const g2 = grid(4);
+    const sp = document.createElement('div'); g2.appendChild(sp);
+    mine.forEach(o => cell(g2, 'meshes_occ', o.tag+'_repaired.glb',
+      'onarılmış %' + Math.round(o.level*100), 'Qwen ile silindi'));
+  });
+  pump();
+}
+function pageInpaint(){
+  head('Inpainting modeli neden Qwen',
+    'Aynı 24 fotoğraf, aynı maskeler, üç model. Soldan: girdi, maske, 2023 modeli (SDXL), '+
+    'FLUX.2 Klein, Qwen + Pruna LoRA.',
+    ['<b>SDXL inpainting 0.1</b> 2023', '<b>FLUX.2 Klein 4B</b> Apache 2.0',
+     '<b>Qwen-Image-2.1 + Pruna LoRA</b> ticari değil']);
+  figure('figs/inpaint_models.jpg',
+    'İkinci satırda kırmızı koltuk siliniyor: SDXL yerine cam sehpa uyduruyor, FLUX mavi lekeyi '+
+    'yarım bırakıyor, Qwen temiz siliyor.');
+  verdict('Qwen her metrikte birinci, o yüzden pipeline\'da o var. '+
+    '<b>Ama lisansı ticari kullanıma kapalı.</b> Sevk edilebilecek tek model Apache 2.0 olan '+
+    'FLUX, ve o da şu haliyle nesneyi silmiyor. Bitirme projesi araştırma olduğu için bizde '+
+    'sorun yok, ürünleşirse bu çözülmeli.');
+  rowTitle('Qwen\'in kendi ayarları', 'aynı model, dört farklı kurulum');
+  figure('figs/qwen_scenarios.png',
+    'Soldan: girdi, maske, 6 adım (kartın varsayılanı), 8 adım, 40 adım damıtmasız, '+
+    '6 adım konturlu uyarı olmadan.');
+  verdict('Kartın kendi varsayılanı olan <b>6 adım</b> kazandı ve aynı zamanda en hızlısı. '+
+    '40 adımlık damıtmasız sürüm hem 3.6 kat yavaş hem daha kötü, yani hızlandırma bedava. '+
+    'Kırmızı konturu kaldırınca silme oranı düşüyor, yani kontur işe yarıyor.');
+}
+function pageMesher(){
+  head('Mesh modeli: Hunyuan3D mi TripoSR mi',
+    'Beş üründe doğru cevap elimizde, çünkü ABO her ürünün kendi 3B modelini de yayınlıyor. '+
+    'Yeşil çerçeveli olan doğru cevap.',
+    ['<b>Hunyuan3D-2mv</b> 30 adım, octree 256', '<b>TripoSR</b> tek görüntü',
+     '<b>Kesme</b> rembg ve SAM']);
+  verdict('TripoSR ne gösterirsen göster <b>tıknaz bir kutu</b> veriyor; yassılık ile hatası '+
+    'arasındaki korelasyon -0.95. Hunyuan3D oranları koruyor. Pipeline\'da Hunyuan3D var.');
+  const MODES = [['truth','doğru cevap','ürünün kendi 3B modeli','ok'],
+    ['mv1','Hunyuan3D','1 görüntü, rembg'], ['mv2fl','Hunyuan3D','2 görüntü (ön + sol)'],
+    ['mv3','Hunyuan3D','3 görüntü'], ['sam1','Hunyuan3D','1 görüntü, SAM ile kesildi'],
+    ['sam3','Hunyuan3D','3 görüntü, SAM ile kesildi'], ['tsr','TripoSR','1 görüntü','no']];
+  const NAME = {B002CM3J2A:'yemek masası', B003DQ5B2U:'zigon sehpa', B003PBOMJ6:'konsol',
+                B0075URYK2:'konsol masa', B007IHF36E:'büfe'};
+  Object.keys(NAME).forEach(it => {
+    const have = MODES.filter(m => ALL.some(r => r.file === it+'_'+m[0]+'.glb'));
+    rowTitle(NAME[it], it);
+    const g = grid(0);
+    have.forEach(m => cell(g, 'meshes_all', it+'_'+m[0]+'.glb', m[1], m[2], m[3]));
+  });
+  pump();
+}
+function pageViews(){
+  head('Kaç fotoğraf gerekiyor: 1 mi, 3 mü',
+    '100 nesnelik koşudan saklanan 15 ürün, her biri hem tek fotoğraftan hem üç fotoğraftan. '+
+    'Fareyle çevirip karşılaştır.',
+    ['<b>Hunyuan3D-2mv</b> 30 adım', '<b>100 nesne, 200 mesh</b>', '<b>ABO</b> CC BY 4.0']);
+  verdict('Üç fotoğraf beklediğimiz iyileşmeyi getirmedi; 100 nesnenin sadece 40\'ında kazandı. '+
+    '<b>Uygulamada kullanıcıdan tek fotoğraf isteyeceğiz</b>, arayüz de böylece basit kalıyor.');
+  figure('figs/hy100_views.png',
+    'Solda her nokta bir nesne: çizginin üstündeki her nokta, üç fotoğrafın kaybettiği bir nesne.');
+  const items = [...new Set(ALL.filter(r => r.group === 'hy100').map(r => r.item))];
+  items.forEach(it => {
+    rowTitle(it);
+    const g = grid(2);
+    cell(g, 'meshes_all', 'hy100_'+it+'_mv1.glb', '1 fotoğraf', '');
+    cell(g, 'meshes_all', 'hy100_'+it+'_mv3.glb', '3 fotoğraf', '');
+  });
+  pump();
+}
+function pageReal(){
+  head('Gerçek fotoğraflar',
+    'ABO stüdyo çekimi değil: gerçek oda fotoğrafları ve IKEA katalog fotoğrafları. Önce bir '+
+    'mobilya kesiliyor, sonra o kesit mesh\'leniyor.',
+    ['<b>Kesme</b> rembg, SAM 3.1, Grounded SAM', '<b>Mesh</b> Hunyuan3D-2mv']);
+  verdict('Bu fotoğrafların 3B doğru cevabı olmadığı için <b>sayıyla ölçemiyoruz</b>, sadece '+
+    'gözle bakabiliyoruz. Kendi telefon fotoğraflarımızı da henüz çekmedik.', true);
+  [['photo','Oda fotoğrafları'], ['ikea','IKEA ürün fotoğrafları']].forEach(([g, t]) => {
+    rowTitle(t);
+    const items = [...new Set(ALL.filter(r => r.group === g).map(r => r.item))];
+    items.forEach(it => {
+      const mine = ALL.filter(r => r.group === g && r.item === it);
+      const gr = grid(0);
+      mine.forEach(r => cell(gr, 'meshes_all', r.file, (r.label||it), (r.sub||'')));
+    });
+  });
+  pump();
+}
+
+const PAGES = [
+  ['Pipeline', [
+    ['Pipeline, adım adım', 'dört örnek, baştan sona', pageStory],
+    ['Oklüzyon, bütün vakalar', '16 ürün, 112 mesh', pageOccAll]]],
+  ['Model seçimleri', [
+    ['Inpainting modeli', 'SDXL, FLUX, Qwen', pageInpaint],
+    ['Mesh modeli', 'Hunyuan3D, TripoSR', pageMesher],
+    ['Kaç fotoğraf', '1 mi 3 mü', pageViews]]],
+  ['Diğer', [
+    ['Gerçek fotoğraflar', 'oda ve IKEA', pageReal]]]
+];
+function nav(){
+  const n = document.getElementById('nav');
+  PAGES.forEach(([grp, items]) => {
+    const g = document.createElement('div'); g.className = 'grp'; g.textContent = grp;
+    n.appendChild(g);
+    items.forEach(([t, s, fn]) => {
+      const a = document.createElement('a');
+      a.innerHTML = t + '<small>' + s + '</small>';
+      a.onclick = () => {
+        cards.forEach(c => io.unobserve(c.el)); cards = []; bigCard = null;
+        [...n.querySelectorAll('a')].forEach(x => x.classList.toggle('on', x === a));
+        fn(); scrollTo(0, 0); location.hash = encodeURIComponent(t);
+      };
+      a.__t = t; n.appendChild(a);
+    });
+  });
+  const want = decodeURIComponent(location.hash.slice(1));
+  const hit = [...n.querySelectorAll('a')].find(a => a.__t === want);
+  (hit || n.querySelector('a')).click();
+}
+
+try{
+  renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setClearColor(0xffffff, 1);
+  loader = new GLTFLoader();
+}catch(e){}
+
+Promise.all([fetch('catalog_occ.json').then(r => r.json()),
+             fetch('catalog_all.json').then(r => r.json())])
+  .then(([a, b]) => { OCC = a; ALL = b; nav(); })
+  .catch(() => { const w = document.getElementById('warn');
+    w.innerHTML = '<b>Katalog okunamadı.</b> Yerel sunucuyu başlat: '+
+      '<code>python3 -m http.server 8731</code>'; w.classList.add('on'); });
+addEventListener('resize', pump);
+</script>
+</body>
+</html>

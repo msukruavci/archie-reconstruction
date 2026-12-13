@@ -1,0 +1,12 @@
+Objects, photographs and ground-truth dimensions: Amazon Berkeley Objects (ABO),
+CC BY 4.0, (c) Amazon.com. https://amazon-berkeley-objects.s3.amazonaws.com/index.html
+The 3D meshes on this site are derived works produced by Hunyuan3D-2mv and TripoSR
+from ABO product photographs.
+
+Models used:
+  tencent/Hunyuan3D-2mv        licence tencent-hunyuan-community
+  stabilityai/TripoSR          MIT
+  Qwen/Qwen-Image-2.1          qwen-research, non-commercial
+  PrunaAI/P-Q-Image-2.1-*      LoRA adapters for the above
+  black-forest-labs FLUX.2 Klein 4B   Apache 2.0
+  diffusers SDXL inpainting 0.1       openrail++
