@@ -113,6 +113,7 @@ setTimeout(function(){
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 window.siteUp = true;
+document.getElementById('warn').classList.remove('on');
 
 let OCC = [], ALL = [], renderer = null, loader = null;
 let cards = [], bigCard = null, raf = null;
@@ -159,8 +160,12 @@ function load(c){
     const k = 1/Math.max(sz.x, sz.y, sz.z, 1e-6);
     g.scene.scale.setScalar(k);
     g.scene.position.sub(bb.getCenter(new THREE.Vector3()).multiplyScalar(k));
-    g.scene.traverse(o => { if(o.isMesh) o.material = new THREE.MeshStandardMaterial(
-      {color:0xd9924f, roughness:.85, metalness:0, side:THREE.DoubleSide}); });
+    g.scene.traverse(o => { if(!o.isMesh) return;
+      // Decimate edilen GLB'lerde normal attribute'u yok; onsuz isik hesabi sifir cikar
+      // ve mesh duz siyah gorunur.
+      if(!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+      o.material = new THREE.MeshStandardMaterial(
+        {color:0xd9924f, roughness:.85, metalness:0, side:THREE.DoubleSide}); });
     c.pivot.add(g.scene); c.loaded = true; c.loading = false; c.st.textContent = '';
     pump();
   }, undefined, () => { c.loading = false; c.st.textContent = 'açılamadı'; });
